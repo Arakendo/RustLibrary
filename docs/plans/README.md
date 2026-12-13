@@ -11,6 +11,10 @@ Copy `TEMPLATE.md` to a descriptive lowercase filename and add it to the index.
 
 ## Current Plans
 
+- [Rust Application Installer](rust-application-installer.md) — draft plan for reusable installer authoring, packaging, and lifecycle tooling; corpus-first Windows MVP.
+
+- [Rust Licensing Server And Client SDK](rust-licensing-server.md) — draft plan for signed entitlements, activation, offline leases, and corpus-first licensing validation.
+
 - [Unified Rust Application Interface](unified-rust-application-interface.md) — draft plan for one shared Rust interface definition with Ratatui interactive terminal, proposed egui + eframe desktop, and automation CLI execution.
 
 ## Completed Plans

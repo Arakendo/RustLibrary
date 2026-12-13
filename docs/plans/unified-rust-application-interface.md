@@ -914,6 +914,8 @@ No supported public unified-interface crates have been extracted yet.
 - [Tauri process model (deferred option)](https://v2.tauri.app/concept/process-model/)
 - [Tauri IPC (deferred option)](https://v2.tauri.app/concept/inter-process-communication/)
 - [Planning conventions](README.md)
+- [Installer plan](rust-application-installer.md)
+- [Licensing plan and shared prerequisites](rust-licensing-server.md)
 - [Testing strategy](../testing-strategy.md)
 - [Corpus conventions](../../corpus/README.md)
 - [Existing RustEditor corpus](../../corpus/campaigns/rust-editor/README.md)
