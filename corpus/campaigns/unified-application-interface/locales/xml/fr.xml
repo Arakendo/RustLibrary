@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources schema_version="1" locale="fr">
+  <message id="project-title"><value>Configuration du projet</value></message>
+  <message id="project-name"><value>Nom du projet</value><comment>Visible project name label.</comment></message>
+  <message id="backups"><value>Activer les sauvegardes</value></message>
+  <message id="description"><value>Description</value></message>
+  <message id="profile"><value>Profil de compilation</value></message>
+  <message id="development"><value>Développement</value></message>
+  <message id="release"><value>Production</value></message>
+  <message id="test"><value>Test</value></message>
+  <message id="save"><value>Enregistrer</value></message>
+  <message id="cancel"><value>Annuler l’opération</value></message>
+  <message id="close"><value>Fermer</value></message>
+  <message id="confirm-save"><value>Confirmer l’enregistrement</value></message>
+  <message id="apply-settings"><value>Appliquer ces paramètres ?</value></message>
+  <message id="confirm"><value>Confirmer</value></message>
+  <message id="keep-editing"><value>Continuer la modification</value></message>
+  <message id="close-title"><value>Fermer l’application</value></message>
+  <message id="close-working"><value>Une opération est en cours. L’arrêter et abandonner les modifications ?</value></message>
+  <message id="close-dirty"><value>Abandonner les modifications et fermer ?</value></message>
+  <message id="discard-close"><value>Abandonner et fermer</value></message>
+  <message id="name-hint"><value>Saisissez un nom de projet.</value></message>
+  <message id="name-required"><value>Le nom du projet est obligatoire.</value></message>
+  <message id="name-long"><value>Le nom du projet est limité à 80 caractères.</value></message>
+  <message id="description-long"><value>La description est limitée à 200 caractères.</value></message>
+  <message id="dismissed"><value>Décision annulée ; saisie conservée.</value></message>
+  <message id="profile-invalid"><value>Profil inconnu. Utilisez development, release ou test.</value></message>
+  <message id="closing"><value>L’application se ferme.</value></message>
+  <message id="already-saving"><value>Un enregistrement est déjà en cours.</value></message>
+  <message id="identity-exhausted"><value>Identifiants d’opération épuisés.</value></message>
+  <message id="counter-exhausted"><value>Compteur d’exécutions épuisé.</value></message>
+  <message id="saving"><value>Enregistrement simulé (aucun fichier écrit)…</value></message>
+  <message id="cancelled"><value>Opération annulée ; saisie conservée.</value></message>
+  <message id="save-failed"><value>Échec de l’enregistrement ; saisie conservée. Réessayez.</value></message>
+  <message id="saved"><value>Enregistré. Exécutions : {count}</value></message>
+  <message id="operation-count"><value>Opérations : {count}</value></message>
+</resources>

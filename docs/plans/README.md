@@ -11,7 +11,7 @@ Copy `TEMPLATE.md` to a descriptive lowercase filename and add it to the index.
 
 ## Current Plans
 
-- No active plans.
+- [Unified Rust Application Interface](unified-rust-application-interface.md) — draft plan for one shared Rust interface definition with Ratatui interactive terminal, proposed egui + eframe desktop, and automation CLI execution.
 
 ## Completed Plans
 

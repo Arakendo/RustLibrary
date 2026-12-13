@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="project-title"><value>Configuration du projet</value></data>
+  <data name="project-name"><value>Nom du projet</value><comment>Visible project name label.</comment></data>
+  <data name="backups"><value>Activer les sauvegardes</value></data>
+  <data name="description"><value>Description</value></data>
+  <data name="profile"><value>Profil de compilation</value></data>
+  <data name="development"><value>Développement</value></data>
+  <data name="release"><value>Production</value></data>
+  <data name="test"><value>Test</value></data>
+  <data name="save"><value>Enregistrer</value></data>
+  <data name="cancel"><value>Annuler l’opération</value></data>
+  <data name="close"><value>Fermer</value></data>
+  <data name="confirm-save"><value>Confirmer l’enregistrement</value></data>
+  <data name="apply-settings"><value>Appliquer ces paramètres ?</value></data>
+  <data name="confirm"><value>Confirmer</value></data>
+  <data name="keep-editing"><value>Continuer la modification</value></data>
+  <data name="close-title"><value>Fermer l’application</value></data>
+  <data name="close-working"><value>Une opération est en cours. L’arrêter et abandonner les modifications ?</value></data>
+  <data name="close-dirty"><value>Abandonner les modifications et fermer ?</value></data>
+  <data name="discard-close"><value>Abandonner et fermer</value></data>
+  <data name="name-hint"><value>Saisissez un nom de projet.</value></data>
+  <data name="name-required"><value>Le nom du projet est obligatoire.</value></data>
+  <data name="name-long"><value>Le nom du projet est limité à 80 caractères.</value></data>
+  <data name="description-long"><value>La description est limitée à 200 caractères.</value></data>
+  <data name="dismissed"><value>Décision annulée ; saisie conservée.</value></data>
+  <data name="profile-invalid"><value>Profil inconnu. Utilisez development, release ou test.</value></data>
+  <data name="closing"><value>L’application se ferme.</value></data>
+  <data name="already-saving"><value>Un enregistrement est déjà en cours.</value></data>
+  <data name="identity-exhausted"><value>Identifiants d’opération épuisés.</value></data>
+  <data name="counter-exhausted"><value>Compteur d’exécutions épuisé.</value></data>
+  <data name="saving"><value>Enregistrement simulé (aucun fichier écrit)…</value></data>
+  <data name="cancelled"><value>Opération annulée ; saisie conservée.</value></data>
+  <data name="save-failed"><value>Échec de l’enregistrement ; saisie conservée. Réessayez.</value></data>
+  <data name="saved"><value>Enregistré. Exécutions : {0}</value></data>
+  <data name="operation-count"><value>Opérations : {0}</value></data>
+</root>

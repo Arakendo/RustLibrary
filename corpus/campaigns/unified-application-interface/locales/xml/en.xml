@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources schema_version="1" locale="en">
+  <message id="project-title"><value>Project Configuration</value></message>
+  <message id="project-name"><value>Project name</value><comment>Visible project name label.</comment></message>
+  <message id="backups"><value>Enable backups</value></message>
+  <message id="description"><value>Description</value></message>
+  <message id="profile"><value>Build profile</value></message>
+  <message id="development"><value>Development</value></message>
+  <message id="release"><value>Release</value></message>
+  <message id="test"><value>Test</value></message>
+  <message id="save"><value>Save</value></message>
+  <message id="cancel"><value>Cancel operation</value></message>
+  <message id="close"><value>Close</value></message>
+  <message id="confirm-save"><value>Confirm save</value></message>
+  <message id="apply-settings"><value>Apply these settings?</value></message>
+  <message id="confirm"><value>Confirm</value></message>
+  <message id="keep-editing"><value>Keep editing</value></message>
+  <message id="close-title"><value>Close application</value></message>
+  <message id="close-working"><value>Work is still running. Stop it and discard unsaved edits?</value></message>
+  <message id="close-dirty"><value>Discard unsaved edits and close?</value></message>
+  <message id="discard-close"><value>Discard and close</value></message>
+  <message id="name-hint"><value>Enter a project name.</value></message>
+  <message id="name-required"><value>Project name is required.</value></message>
+  <message id="name-long"><value>Project name must be at most 80 characters.</value></message>
+  <message id="description-long"><value>Description must be at most 200 characters.</value></message>
+  <message id="dismissed"><value>Decision dismissed; draft preserved.</value></message>
+  <message id="profile-invalid"><value>Unknown build profile. Use development, release, or test.</value></message>
+  <message id="closing"><value>Application is closing.</value></message>
+  <message id="already-saving"><value>A save is already running.</value></message>
+  <message id="identity-exhausted"><value>Operation identity exhausted.</value></message>
+  <message id="counter-exhausted"><value>Execution counter exhausted.</value></message>
+  <message id="saving"><value>Saving (simulated; no files are written)...</value></message>
+  <message id="cancelled"><value>Operation cancelled; draft preserved.</value></message>
+  <message id="save-failed"><value>Save failed; draft preserved. Save again to retry.</value></message>
+  <message id="saved"><value>Saved. Executions: {count}</value></message>
+  <message id="operation-count"><value>Operations: {count}</value></message>
+</resources>

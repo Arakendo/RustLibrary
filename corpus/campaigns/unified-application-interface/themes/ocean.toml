@@ -1,0 +1,20 @@
+schema_version = 1
+
+[colors]
+background = "#10202b"
+surface = "#203544"
+text = "#eef6ff"
+muted = "#a6bac9"
+accent = "#19799b"
+error = "#ff8c85"
+focus = "#88dcff"
+
+[desktop.dialog]
+padding = 28
+content_width = 400
+
+[desktop.button]
+min_height = 40
+
+[terminal]
+border = "rounded"

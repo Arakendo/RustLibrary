@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="project-title"><value>Project Configuration</value></data>
+  <data name="project-name"><value>Project name</value><comment>Visible project name label.</comment></data>
+  <data name="backups"><value>Enable backups</value></data>
+  <data name="description"><value>Description</value></data>
+  <data name="profile"><value>Build profile</value></data>
+  <data name="development"><value>Development</value></data>
+  <data name="release"><value>Release</value></data>
+  <data name="test"><value>Test</value></data>
+  <data name="save"><value>Save</value></data>
+  <data name="cancel"><value>Cancel operation</value></data>
+  <data name="close"><value>Close</value></data>
+  <data name="confirm-save"><value>Confirm save</value></data>
+  <data name="apply-settings"><value>Apply these settings?</value></data>
+  <data name="confirm"><value>Confirm</value></data>
+  <data name="keep-editing"><value>Keep editing</value></data>
+  <data name="close-title"><value>Close application</value></data>
+  <data name="close-working"><value>Work is still running. Stop it and discard unsaved edits?</value></data>
+  <data name="close-dirty"><value>Discard unsaved edits and close?</value></data>
+  <data name="discard-close"><value>Discard and close</value></data>
+  <data name="name-hint"><value>Enter a project name.</value></data>
+  <data name="name-required"><value>Project name is required.</value></data>
+  <data name="name-long"><value>Project name must be at most 80 characters.</value></data>
+  <data name="description-long"><value>Description must be at most 200 characters.</value></data>
+  <data name="dismissed"><value>Decision dismissed; draft preserved.</value></data>
+  <data name="profile-invalid"><value>Unknown build profile. Use development, release, or test.</value></data>
+  <data name="closing"><value>Application is closing.</value></data>
+  <data name="already-saving"><value>A save is already running.</value></data>
+  <data name="identity-exhausted"><value>Operation identity exhausted.</value></data>
+  <data name="counter-exhausted"><value>Execution counter exhausted.</value></data>
+  <data name="saving"><value>Saving (simulated; no files are written)...</value></data>
+  <data name="cancelled"><value>Operation cancelled; draft preserved.</value></data>
+  <data name="save-failed"><value>Save failed; draft preserved. Save again to retry.</value></data>
+  <data name="saved"><value>Saved. Executions: {0}</value></data>
+  <data name="operation-count"><value>Operations: {0}</value></data>
+</root>

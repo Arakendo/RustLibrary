@@ -24,6 +24,8 @@ needs them.
 
 ## Active Work
 
+- [UI Style Guide](ui-style-guide.md) records provisional corpus presentation conventions.
+
 - [Architectural Reviews](architecture-reviews/) preserve evidence and
   findings for architectural questions. They do not override accepted ADRs.
 - [Plans](plans/) describe executable work. A plan does not change architecture
