@@ -371,7 +371,8 @@ fn row_action(
     let pointer = r.clicked_by(egui::PointerButton::Primary);
     let activate = if pointer {
         let frame = frame_id(ui.ctx());
-        let double = r.double_clicked();
+        // egui counts clicks across widgets. A section click followed by two
+        // row clicks can be a global triple-click. Count the row pair locally.
         let time = ui.input(|i| i.time);
         let delay = ui.ctx().options(|o| o.input_options.max_double_click_delay);
         ui.data_mut(|data| {
@@ -383,8 +384,7 @@ fn row_action(
                     return click.activated;
                 }
             }
-            let activated =
-                double && previous.is_some_and(|c| !c.activated && time - c.time < delay);
+            let activated = previous.is_some_and(|c| !c.activated && time - c.time < delay);
             data.insert_temp(
                 click_id,
                 RowClick {

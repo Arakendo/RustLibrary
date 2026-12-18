@@ -234,3 +234,59 @@ fn desktop_detail_collapses_and_restores_focus() {
         assert!(gui.get_by_label(key).is_focused());
     }
 }
+
+#[cfg(feature = "desktop-tests")]
+#[test]
+fn rapid_section_click_then_row_double_click_opens_only_on_second_row_click() {
+    use eframe::egui;
+    use egui_kittest::{Harness, kittest::Queryable};
+    use rustlibrary_corpus_ui::{desktop, model::IntentBatch};
+    for (fixture, section, key) in [
+        (Fixture::Records, "Overview", "T-002"),
+        (Fixture::Assets, "Library", "A-002"),
+    ] {
+        let mut gui = Harness::builder()
+            .with_step_dt(1. / 60.)
+            .with_size(egui::vec2(1000., 660.))
+            .build_state(
+                |ctx, s: &mut (Box<dyn Browser>, IntentBatch)| {
+                    for i in s.1.begin(desktop::frame_id(ctx)) {
+                        s.0.intent(i);
+                    }
+                    for i in desktop::render(ctx, &s.0.view()) {
+                        s.1.push(i);
+                    }
+                    ctx.request_repaint();
+                },
+                (fixture.build(), IntentBatch::default()),
+            );
+        gui.run_steps(4);
+        for (index, label) in [section, key, key].into_iter().enumerate() {
+            let rect = gui.get_by_label(label).raw_bounds().unwrap();
+            let pos = egui::pos2(
+                (rect.x0 + rect.x1) as f32 * 0.5,
+                (rect.y0 + rect.y1) as f32 * 0.5,
+            );
+            for pressed in [true, false] {
+                gui.input_mut().events.extend([
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ]);
+                gui.step();
+            }
+            gui.run_steps(2);
+            if index == 0 {
+                continue;
+            }
+            let opened = index == 2;
+            let t = table(&*gui.state().0);
+            assert_eq!(t.selected.as_deref(), Some(key));
+            assert_eq!(t.current_detail().is_some(), opened, "{fixture:?}");
+        }
+    }
+}
