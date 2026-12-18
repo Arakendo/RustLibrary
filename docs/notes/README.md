@@ -10,4 +10,4 @@ conclusions as though the earlier evidence never existed.
 
 ## Current Notes
 
-- No current notes.
+- [Kaseki as a third interface consumer](kaseki-inspector.md)

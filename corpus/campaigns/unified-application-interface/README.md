@@ -1,6 +1,6 @@
 # Unified Application Interface Campaign
 
-- Status: Active; initial Slice 0 experiment, backend acceptance pending.
+- Status: Active. Experimental crates with paired Windows corpus evidence.
 - Owner: RustLibrary maintainers.
 - Started: 2026-12-09.
 - Consuming plan: [Unified Rust Application Interface](../../../docs/plans/unified-rust-application-interface.md).
@@ -17,20 +17,21 @@ establish that actual terminal and desktop adapters accept input or present
 the same behavior. Evidence distinguishes runtime, widget harness, real terminal,
 and OS-window observations; none establishes a supported toolkit API.
 
-All code is incubating here until the contract earns extraction into shared crates.
+The [shared crates](../../../crates/rustlibrary-ui/README.md) now serve both generated browsers.
+See the [qualification run](evidence-2026-12-17.md#extracted-crates-and-paired-windows-run).
 No production RustEditor integration or real configuration/file writes occur.
 Save captures validated settings in memory. A bounded background worker simulates
 work in all runnable modes; deterministic ticks remain a harness-only executor.
 
 ## Layout
 
-- src/model.rs: semantic controls, intents, confirmation, and frame batching.
+- [rustlibrary-ui](../../../crates/rustlibrary-ui/): semantic controls, intents, confirmation, and frame batching.
 - src/project.rs: consumer definition, typed commands, validation, draft/operation state.
-- src/terminal.rs: generic Ratatui rendering/key mapping.
-- src/desktop.rs: generic egui rendering and version-specific pass identity.
+- [rustlibrary-ui-ratatui](../../../crates/rustlibrary-ui-ratatui/): generic Ratatui rendering/key mapping.
+- [rustlibrary-ui-egui](../../../crates/rustlibrary-ui-egui/): generic egui rendering and version-specific pass identity.
 - src/worker.rs: bounded mock effect executor with cooperative cancellation.
 - src/localization.rs and locales/: stable messages, bundled Fluent catalogs, and locale resolution.
-- src/theme.rs: validated TOML theme model, file loading, diagnostics, and atomic replacement.
+- src/theme.rs: corpus host arguments and re-export of the shared theme module.
 - src/bin/: presentation hosts and direct automation.
 
 Renderers do not reference the consumer command enum. They emit stable IDs and
@@ -120,7 +121,7 @@ The consumer maps those IDs into a typed BuildProfile before capturing a save.
 Desktop presents up to five selectable rows directly in the form; larger lists
 use a bounded scroll area. The form itself scrolls on short windows. Terminal
 presents a compact selected-item chooser
-with Up/Down, Home/End, and Enter while focused. Tab still changes control focus.
+with Left/Right, Home/End, and Enter while focused. Up/Down moves between enabled rows and stops at the edges. Tab and Shift+Tab cycle through them. Left/Right moves the caret in text fields.
 
 Selection follows item identity rather than row position. Reordering does not
 change the selected item. A missing selection displays No selection until an
@@ -449,3 +450,131 @@ remains visible. This is an initial specimen, not a complete visual/accessibilit
 coverage matrix or proof of every viewport/theme/locale combination.
 
 Specimen validation is recorded in [2026-12-10 evidence](evidence-2026-12-10.md).
+
+
+### Generated record inspector
+
+The [Kaseki review](../../../docs/CRs/Kaseki/RL-KASEKI-001-response.md)
+motivates this first W03–W05 experiment. From the workspace root run
+
+```powershell
+cargo run -p rustlibrary-corpus-ui --features desktop --bin ui-desktop -- --inspector
+cargo run -p rustlibrary-corpus-ui --features terminal --bin ui-terminal -- --inspector
+cargo run -p rustlibrary-corpus-ui --no-default-features --bin ui-automation -- --inspector choose 6 route revisions choose 1 route samples
+cargo run -p rustlibrary-corpus-ui --no-default-features --bin ui-automation -- --inspector inspect digest
+cargo run -p rustlibrary-corpus-ui --no-default-features --bin ui-automation -- --inspector copy reference
+```
+
+The last command should exit 2 with a copy refusal. Inspector commands return the
+last successful value as plain text. Existing project automation retains its JSON.
+The fixture is English only. It has five routes, independent sample and revision
+choices, and an unavailable export option under Actions. The read-only record
+is shared across routes. No data source, file operation or export is involved.
+
+On desktop, use arrows to move focus and Enter to select. Home and End
+focus the first and last enabled options in an inline group or open picker.
+When the window is narrow, press Enter on the compact picker to open it
+at the selected option. Escape dismisses it without changing the value.
+These controls also apply to the asset archive.
+
+In the terminal, use Up/Down to move between rows or Tab and Shift+Tab to cycle focus.
+Left/Right changes the focused choice. Switching sections keeps focus on the section row.
+Down enters the first row. Enter on the section row resumes its last focused row. PgUp/PgDn scroll a wrapped field one line
+at a time when it exceeds the available height. Home and End jump to the first and last enabled
+choice. Enter requests an exact value and c requests a copyable value. Both
+return text in the status area and leave the system clipboard alone. Desktop
+aligns property values in columns and stacks actions below the value on smaller
+windows. Inspect exact returns the authorized digest in the status area. Copy
+requests the exact value from the consumer and forwards a successful response
+to the desktop clipboard. The status indicates a request, as the host receives
+no confirmation from the operating system. Copy-disabled text remains readable
+with a desktop hover hint or a terminal focus hint. Terminal and automation
+requests return text without writing the clipboard. The desktop host tries an
+installed Japanese or CJK fallback font for missing glyphs. Coverage depends
+on the fonts installed on the machine. The adapter escapes embedded control characters.
+
+The shared inspection page currently owns the whole body. Mixing it with
+editable forms, progress or modal decisions is outside this increment. Keys
+are static. The command handler authorizes the current field, and only the
+synthetic digest permits exact retrieval. This fixture has no private payload.
+It cannot establish protection for a real consumer's secrets.
+
+See [initial inspector evidence](evidence-2026-12-17.md) for checks and gaps.
+
+
+### Paged results in Overview
+
+With `--inspector`, choose **Overview**. Transactions contains 454 generated
+records. Catalog has 37 assets with duplicate names and payloads. Only the
+requested slice of up to eight records is generated. The key identifies a row.
+On desktop, the rows scroll inside a separate pane. Open stays below the pane
+and remains disabled until a row on the current page is selected. Selecting a
+different key updates the button in place. Choose Open to inspect that record. Changing page, key order or filter
+keeps the selected key but disables activation if that key is absent. Switching
+sources or revisions clears selection.
+
+With a desktop row focused, Home and End jump to the first and last keys
+on the page. Page Up and Page Down focus the first key of the requested
+page without changing selection. Use the arrow keys to move focus, then
+Enter to select. Press Enter again on the selected key to open it.
+Space selects without opening. The same keys work in the asset archive.
+
+In the terminal, move Down from Section to the results and Down again to select
+the first row. Up/Down moves the selection, Left/Right switches sources, Page
+Up/Down changes page, s reverses key order, f switches All/Odd and Enter opens
+the selected key. Tab returns to Section. Narrow displays show keys with selected
+record details. Very small terminals can truncate details and hints.
+
+```powershell
+cargo run -p rustlibrary-corpus-ui --no-default-features --bin ui-automation -- --inspector route overview source Catalog row C-002 open C-002
+```
+
+The expected output is `C-002 / Asset 1 / Block 1`. Other command pairs include
+`page next`, `page previous`, `sort reverse` and `filter Odd`. These exercise
+the same handler as the interactive adapters. The fixture supports key ordering
+and two predefined filters. Opening a record only displays its fields.
+
+### Review a mock publication
+
+In the inspector choose **Actions → Preview publication**. The button stays below the scrolling properties. In the terminal, Shift+Tab from the section row jumps to it. The review shows
+the sample, parent and source revisions, destination, previous publication
+count, both digests and scope. Only the in-memory session history changes.
+Use arrows or Page Up/Down to inspect the text. Scroll to the end to enable
+acceptance. Desktop starts on Cancel. Use Tab to reach Publish mock and Enter
+to accept. Both interfaces support Home and End. On desktop, moving away
+from the end disables confirmation and returns focus from Publish mock to
+Cancel. Terminal accepts Enter at the end. Escape cancels
+and returns focus to Preview publication.
+
+The automation example creates and accepts one preview in a single process.
+
+```powershell
+cargo run -p rustlibrary-corpus-ui --no-default-features --bin ui-automation -- --inspector route actions preview publication accept 1
+```
+
+Use `cancel 1` to dismiss or omit the decision to print the preview.
+Preview numbers are local to one process. The consumer compares the entire
+pending binding and current source state before appending a history entry.
+The command path does not depend on viewport state. The source-change
+notification is exercised by tests. No external publication service is used.
+
+### Transfer fixture — asset archive
+
+Use `--assets` in place of `--inspector` to run a second generated consumer.
+
+```powershell
+cargo run -p rustlibrary-corpus-ui --features desktop --bin ui-desktop -- --assets --theme corpus/campaigns/unified-application-interface/themes/ocean.toml
+cargo run -p rustlibrary-corpus-ui --features terminal --bin ui-terminal -- --assets
+cargo run -p rustlibrary-corpus-ui --bin ui-automation -- --assets route library row A-002 open A-002 route shelf preview pin accept 1
+```
+
+Metadata chooses the original or thumbnail rendition. Library generates six
+rows per page from 32 assets, with matching title and format for each pair.
+Select a code and use Open to change the active asset. Shelf previews a pin
+for the active asset and rendition. Pins last for this session only.
+The archive is English only and uses generated metadata without reading files.
+
+Both fixtures register through `browser::Fixture`. Each implements one
+`Browser` definition for presentation and command handling. The shared bridge
+resolves keys from the active view. The [transfer evidence](evidence-2026-12-17.md#two-consumer-transfer)
+records which paths have been exercised.

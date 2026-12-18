@@ -34,6 +34,8 @@ needs them.
   pressures a specific boundary or supported claim. Corpus evidence does not
   override current design or accepted ADRs.
 - [Notes](notes/) contain investigations, observations, and validation results.
+- [RL-KASEKI-001](CRs/Kaseki/RL-KASEKI-001-shared-inspection-controls.md) requests shared inspection controls for desktop and terminal consumers.
+  The [maintainer review](CRs/Kaseki/RL-KASEKI-001-response.md) records qualification and the [experimental crate boundary](adr/ADR-0003-experimental-ui-crates.md).
 - [Change Management](changes/) contains supported migrations and deprecation
   policy. This category is optional.
 - [Releases](releases/) coordinates delivery readiness, evidence, compatibility,

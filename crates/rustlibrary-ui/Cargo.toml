@@ -1,0 +1,18 @@
+[package]
+name = "rustlibrary-ui"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+description = "Shared RustLibrary view, intent and paged inspection contracts"
+
+[features]
+default = []
+theme = ["dep:serde", "dep:toml"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+toml = { version = "=0.8.23", optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"

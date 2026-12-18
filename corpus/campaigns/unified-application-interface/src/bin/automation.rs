@@ -1,5 +1,20 @@
 use rustlibrary_corpus_ui::project::{BuildProfile, Command, Project, Settings};
 fn run() -> Result<(), String> {
+    if let Some(fixture) = std::env::args()
+        .nth(1)
+        .as_deref()
+        .and_then(rustlibrary_corpus_ui::browser::Fixture::flag)
+    {
+        let mut browser = fixture.build();
+        let mut args = std::env::args().skip(2);
+        let mut result = None;
+        while let Some(verb) = args.next() {
+            let key = args.next().ok_or("Expected a key")?;
+            result = Some(browser.execute(&verb, &key)?);
+        }
+        println!("{}", result.ok_or("Expected a browser command")?);
+        return Ok(());
+    }
     let mut settings = Settings {
         profile: Default::default(),
         name: String::new(),

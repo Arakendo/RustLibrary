@@ -1,0 +1,14 @@
+[package]
+name = "rustlibrary-ui-egui"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+description = "egui rendering for RustLibrary views"
+
+[dependencies]
+egui = "=0.31.1"
+rustlibrary-ui = { path = "../rustlibrary-ui", features = ["theme"] }
+
+[lints.rust]
+unsafe_code = "forbid"

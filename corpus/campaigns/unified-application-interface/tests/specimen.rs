@@ -56,8 +56,8 @@ fn shared_specimen_widget_and_terminal_inputs_agree() {
     gui.run_steps(3);
     focus(&mut tui, &mut adapter, "scenario");
     key(&mut tui, &mut adapter, KeyCode::Home);
-    key(&mut tui, &mut adapter, KeyCode::Down);
-    key(&mut tui, &mut adapter, KeyCode::Down);
+    key(&mut tui, &mut adapter, KeyCode::Right);
+    key(&mut tui, &mut adapter, KeyCode::Right);
     assert_eq!(tui.view().progress, Some(45));
     assert_eq!(gui.state().0.view().progress, Some(45));
     assert_eq!(tui.text, "Sample");

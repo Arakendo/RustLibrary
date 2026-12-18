@@ -16,3 +16,10 @@ mod resource_formats;
 
 pub mod application;
 pub mod specimen;
+
+pub mod inspector;
+
+pub mod results;
+
+pub mod assets;
+pub mod browser;

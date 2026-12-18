@@ -1,3 +1,15 @@
 [workspace]
-members = ["crates/rustlibrary-ulid", "crates/rustlibrary-text-codec", "crates/rustlibrary-data-structures", "crates/rustlibrary-diff", "crates/rustlibrary-resource-store", "crates/rustlibrary-resource-store-fs", "corpus/campaigns/rust-editor", "corpus/campaigns/unified-application-interface"]
+members = [
+    "crates/rustlibrary-ui",
+    "crates/rustlibrary-ui-egui",
+    "crates/rustlibrary-ui-ratatui",
+    "crates/rustlibrary-ulid",
+    "crates/rustlibrary-text-codec",
+    "crates/rustlibrary-data-structures",
+    "crates/rustlibrary-diff",
+    "crates/rustlibrary-resource-store",
+    "crates/rustlibrary-resource-store-fs",
+    "corpus/campaigns/rust-editor",
+    "corpus/campaigns/unified-application-interface",
+]
 resolver = "3"

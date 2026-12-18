@@ -19,3 +19,4 @@ and add it to the index. Never reuse a retired number.
 - [ADR-0001: Reusable in-memory resource store](ADR-0001-resource-store.md)
 
 - [ADR-0002: Native resource directory adapter](ADR-0002-native-resource-adapter.md)
+- [ADR-0003 Experimental shared UI crates](ADR-0003-experimental-ui-crates.md)

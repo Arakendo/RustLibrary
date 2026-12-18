@@ -88,7 +88,7 @@ impl Driver for Terminal {
             if selected == Some(item) {
                 return;
             }
-            self.key(KeyCode::Down);
+            self.key(KeyCode::Right);
         }
         panic!("unknown list item");
     }

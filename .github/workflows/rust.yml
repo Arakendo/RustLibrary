@@ -40,6 +40,10 @@ jobs:
         run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
       - name: Test all workspace targets
         run: cargo "+$RUST_TOOLCHAIN" test --workspace --all-targets --locked
+      - name: Check renderer-free UI contracts and automation
+        run: |
+          cargo "+$RUST_TOOLCHAIN" test -p rustlibrary-ui --no-default-features --locked
+          cargo "+$RUST_TOOLCHAIN" test -p rustlibrary-corpus-ui --no-default-features --test transfer --test inspector --locked
       - name: Test terminal UI corpus independently
         run: cargo "+$RUST_TOOLCHAIN" test -p rustlibrary-corpus-ui --no-default-features --features terminal --locked
       - name: Test egui UI corpus on Windows
@@ -47,7 +51,7 @@ jobs:
         run: cargo "+$RUST_TOOLCHAIN" test -p rustlibrary-corpus-ui --no-default-features --features desktop-tests --locked
       - name: Compare terminal and desktop input scenarios
         if: runner.os == 'Windows'
-        run: cargo "+$RUST_TOOLCHAIN" test -p rustlibrary-corpus-ui --all-features --test parity --locked
+        run: cargo "+$RUST_TOOLCHAIN" test -p rustlibrary-corpus-ui --all-features --test parity --test specimen --test inspector --test results --test preview --test transfer --locked
       - name: Build automation without UI adapters
         run: cargo "+$RUST_TOOLCHAIN" build -p rustlibrary-corpus-ui --no-default-features --bin ui-automation --locked
       - name: Test documentation examples

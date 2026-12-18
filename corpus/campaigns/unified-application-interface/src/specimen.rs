@@ -104,6 +104,7 @@ impl Specimen {
             label = format!("{label} — {}", text("close-working").repeat(3));
         }
         View {
+            inspection: None,
             title: format!("UI Style Guide — {}", text("project-title")),
             layout: LayoutHints {
                 density: if self.compact {

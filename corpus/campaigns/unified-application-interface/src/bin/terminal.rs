@@ -25,7 +25,7 @@ fn main() -> io::Result<()> {
     let options = rustlibrary_corpus_ui::theme::host_args(std::env::args().skip(1))
         .map_err(io::Error::other)?;
     let mut theme = rustlibrary_corpus_ui::theme::ThemeSession::new(options.theme_path);
-    let mut project = Application::new(options.extended, options.specimen);
+    let mut project = Application::interactive(options.extended, options.specimen, options.fixture);
     project.set_locale(options.locale);
     let mut catalogs = rustlibrary_corpus_ui::localization::CatalogFiles {
         directory: options.catalog_dir,

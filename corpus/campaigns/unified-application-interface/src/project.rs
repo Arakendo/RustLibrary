@@ -167,6 +167,7 @@ impl Project {
             enabled: true,
         });
         View {
+            inspection: None,
             layout: self.layout,
             title: self.catalog.text("project-title"),
             controls,

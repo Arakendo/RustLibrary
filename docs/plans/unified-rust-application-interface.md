@@ -6,10 +6,15 @@
 | Authority | Actionable intent, not an accepted architecture |
 | Owner | RustLibrary maintainers |
 | Created | 2026-12-08 |
-| Last updated | 2026-12-09 |
+| Last updated | 2026-12-17 |
 | Target milestone | One corpus application, one interface definition, terminal and desktop execution |
 
 ## Problem And Evidence
+
+The [Kaseki inspector notes](../notes/kaseki-inspector.md) show where a third
+consumer duplicated evidence layout. The [maintainer review](../CRs/Kaseki/RL-KASEKI-001-response.md)
+proposes shared regions, choices and properties first, followed by paged results
+and bound confirmations. The eight generated corpus runs passed. Product integration remains open.
 
 Build a reusable Rust application-interface library/service where developers define
 an interface once and run it either in a terminal or in desktop GUI windows.
@@ -836,7 +841,7 @@ Existing workspace commands remain useful:
 
 Runnable prototype commands and pinned dependency/platform details are documented
 in the [corpus campaign](../../corpus/campaigns/unified-application-interface/README.md).
-No supported public unified-interface crates have been extracted yet.
+The [experimental path crates](../../crates/rustlibrary-ui/README.md) are available for evaluation under [ADR-0003](../adr/ADR-0003-experimental-ui-crates.md). Stable API support remains open.
 
 ## Risks And Unsupported Cases
 
@@ -932,4 +937,4 @@ The [coverage contract](../../corpus/campaigns/unified-application-interface/REA
 records implemented states and limits. Input-driven GUI/TUI checks cover editing,
 density, progress selection/cancellation, and confirmation acceptance. Complete
 visual matrices, localized specimen configuration, severity/disabled-input vocabulary,
-and direction-aware anchors remain outstanding; this does not authorize crate extraction.
+and direction-aware anchors remain outstanding.
