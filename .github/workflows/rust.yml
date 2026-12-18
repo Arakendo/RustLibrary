@@ -51,7 +51,7 @@ jobs:
         run: cargo "+$RUST_TOOLCHAIN" test -p rustlibrary-corpus-ui --no-default-features --features desktop-tests --locked
       - name: Compare terminal and desktop input scenarios
         if: runner.os == 'Windows'
-        run: cargo "+$RUST_TOOLCHAIN" test -p rustlibrary-corpus-ui --all-features --test parity --test specimen --test inspector --test results --test preview --test transfer --locked
+        run: cargo "+$RUST_TOOLCHAIN" test -p rustlibrary-corpus-ui --all-features --test parity --test specimen --test inspector --test results --test detail --test preview --test transfer --locked
       - name: Build automation without UI adapters
         run: cargo "+$RUST_TOOLCHAIN" build -p rustlibrary-corpus-ui --no-default-features --bin ui-automation --locked
       - name: Test documentation examples

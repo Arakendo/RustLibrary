@@ -209,7 +209,7 @@ impl Choice {
         })
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum DisplayValue {
     Text(String),
     Shortened(String),
@@ -238,15 +238,20 @@ pub fn visible(s: &str) -> String {
         })
         .collect()
 }
-impl Property {
+impl DisplayValue {
     pub fn display(&self) -> String {
-        let mut s = match &self.value {
+        match self {
             DisplayValue::Text(v) => visible(v),
             DisplayValue::Shortened(v) => format!("{}… [shortened]", visible(v)),
             DisplayValue::Empty => "[empty]".into(),
             DisplayValue::Unavailable => "[unavailable]".into(),
             DisplayValue::Omitted => "[omitted]".into(),
-        };
+        }
+    }
+}
+impl Property {
+    pub fn display(&self) -> String {
+        let mut s = self.value.display();
         if let Some(unit) = &self.unit {
             s.push_str(&format!(" {}", visible(unit)))
         }

@@ -30,6 +30,13 @@ pub trait Browser {
     fn preview_alias(&self) -> Id;
     fn execute(&mut self, verb: &str, key: &str) -> Result<String, String> {
         let page = self.view().inspection.ok_or("No inspection page")?;
+        if (verb, key) == ("show", "detail") {
+            let t = page.results.ok_or("No results")?;
+            let d = t.current_detail().ok_or("No detail")?;
+            let mut lines = t.detail_lines();
+            lines.extend(d.related.iter().map(|k| format!("Related: {}", visible(k))));
+            return Ok(lines.join("\n"));
+        }
         self.command(parse(&page, self.preview_alias(), verb, key)?)
     }
 }
@@ -67,6 +74,18 @@ pub(crate) fn parse(page: &Inspection, alias: Id, verb: &str, key: &str) -> Resu
                 .ok_or("Expired preview")?;
             Intent::Decide(preview.key.clone(), verb == "accept")
         }
+        "back" | "follow" => {
+            let t = page.results.as_ref().ok_or("No results")?;
+            let from = t.current_detail().ok_or("No detail")?.key.clone();
+            t.intent(if verb == "back" {
+                Action::Back(key.into())
+            } else {
+                Action::Follow {
+                    from,
+                    to: key.into(),
+                }
+            })
+        }
         "source" | "filter" | "row" | "open" | "sort" | "page" => page
             .results
             .as_ref()
@@ -102,4 +121,71 @@ pub(crate) fn parse(page: &Inspection, alias: Id, verb: &str, key: &str) -> Resu
         _ => return Err("Expected route, choose, inspect or copy".into()),
     };
     Ok(intent)
+}
+
+// Generated evidence only. No domain comparisons or links in the adapters.
+pub(crate) fn describe(table: &mut crate::results::Table, scope: &str, left: &str, right: &str) {
+    use crate::results::{Comparison, Detail, Status};
+    use DisplayValue::*;
+    let Some(row) = table.openable() else { return };
+    let index = table.selected_index().unwrap();
+    let neighbor = table.page.rows.get(index ^ 1);
+    let left = format!("{left} · {}", row.key);
+    let right = neighbor.map_or_else(|| right.to_owned(), |r| format!("{right} · {}", r.key));
+    let compare = |field: &str, a, b, assessment: &str| Comparison {
+        field: field.into(),
+        left: (left.clone(), a),
+        right: (right.clone(), b),
+        assessment: assessment.into(),
+    };
+    let name = Text(row.cells[1].clone());
+    let other = neighbor.map_or(Unavailable, |r| Text(r.cells[1].clone()));
+    let payload = neighbor.map_or(Unavailable, |r| Text(r.cells[2].clone()));
+    let assessment = match neighbor {
+        Some(r) if row.cells[2] == r.cells[2] => "Unchanged",
+        Some(_) => "Changed",
+        None => "Unknown",
+    };
+    let revision = format!("Revision {}", table.request.revision);
+    table.detail = Some(Detail {
+        request: table.request.clone(),
+        key: row.key.clone(),
+        statuses: vec![
+            Status {
+                text: "Generated data".into(),
+                scope: scope.into(),
+                revision: revision.clone(),
+                emphasis: true,
+            },
+            Status {
+                text: "Session only".into(),
+                scope: table.request.context.clone(),
+                revision,
+                emphasis: false,
+            },
+        ],
+        comparisons: vec![
+            compare(
+                "Identity",
+                name,
+                other,
+                if neighbor.is_some() {
+                    "Changed"
+                } else {
+                    "Unknown"
+                },
+            ),
+            compare("Value", Text(row.cells[2].clone()), payload, assessment),
+            compare("Note", Empty, Unavailable, "Unknown"),
+            compare("Private", Omitted, Omitted, "Unknown"),
+        ],
+        related: table
+            .page
+            .rows
+            .iter()
+            .filter(|r| r.key != row.key)
+            .take(2)
+            .map(|r| r.key.clone())
+            .collect(),
+    });
 }

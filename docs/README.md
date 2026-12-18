@@ -36,6 +36,8 @@ needs them.
 - [Notes](notes/) contain investigations, observations, and validation results.
 - [RL-KASEKI-001](CRs/Kaseki/RL-KASEKI-001-shared-inspection-controls.md) requests shared inspection controls for desktop and terminal consumers.
   The [maintainer review](CRs/Kaseki/RL-KASEKI-001-response.md) records qualification and the [experimental crate boundary](adr/ADR-0003-experimental-ui-crates.md).
+- [RL-KASEKI-002](CRs/Kaseki/RL-KASEKI-002-responsive-results-and-focus.md) proposes visible keyboard focus and responsive results.
+  The [maintainer triage](CRs/Kaseki/RL-KASEKI-002-response.md) records the focus fix, responsive results checks and row migration.
 - [Change Management](changes/) contains supported migrations and deprecation
   policy. This category is optional.
 - [Releases](releases/) coordinates delivery readiness, evidence, compatibility,

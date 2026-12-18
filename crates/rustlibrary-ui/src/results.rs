@@ -1,5 +1,5 @@
 //! A bounded snapshot and context-bound actions. The consumer supplies pages.
-use crate::model::{Id, Intent};
+use crate::model::{DisplayValue, Id, Intent, visible};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request {
     pub serial: u64,
@@ -11,6 +11,8 @@ pub struct Request {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {
+    /// Consumer-provided reason the row cannot be selected or opened.
+    pub disabled: Option<String>,
     pub key: String,
     pub cells: Vec<String>,
 }
@@ -24,6 +26,8 @@ pub struct Page {
 pub enum Action {
     Select(String),
     Activate(String),
+    Back(String),
+    Follow { from: String, to: String },
     Next,
     Previous,
     Reverse,
@@ -32,6 +36,8 @@ pub enum Action {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Table {
+    /// Optional consumer projection for the current request and selected row.
+    pub detail: Option<Detail>,
     pub id: Id,
     pub columns: Vec<String>,
     pub sources: Vec<String>,
@@ -50,6 +56,10 @@ impl Table {
     pub fn selected_index(&self) -> Option<usize> {
         let key = self.selected.as_ref()?;
         self.page.rows.iter().position(|row| &row.key == key)
+    }
+    pub fn openable(&self) -> Option<&Row> {
+        let row = &self.page.rows[self.selected_index()?];
+        (!self.busy && self.error.is_none() && row.disabled.is_none()).then_some(row)
     }
     pub fn summary(&self) -> String {
         if self.busy {
@@ -86,6 +96,7 @@ impl Table {
         if request.context != self.request.context || request.revision != self.request.revision {
             self.selected = None;
         }
+        self.detail = None;
         self.request = request.clone();
         self.busy = true;
         self.error = None;
@@ -136,14 +147,42 @@ impl Table {
                     .iter()
                     .find(|r| &r.key == key)
                     .ok_or("Row unavailable")?;
+                if let Some(reason) = &row.disabled {
+                    return Err(reason.clone());
+                }
                 if matches!(action, Action::Activate(_)) {
                     if self.selected.as_ref() != Some(key) {
                         return Err("Select this row first".into());
                     }
                     return Ok(Some(row.cells.join(" / ")));
                 }
+                self.detail = None;
                 self.selected = Some(key.clone());
                 return Ok(Some(format!("Selected {key}")));
+            }
+            Action::Back(ref key) => {
+                self.check_detail(key)?;
+                self.detail = None;
+                return Ok(Some(self.summary()));
+            }
+            Action::Follow { ref from, ref to } => {
+                let detail = self.check_detail(from)?;
+                if !detail.related.contains(to) {
+                    return Err("Unknown relationship".into());
+                }
+                let row = self
+                    .page
+                    .rows
+                    .iter()
+                    .find(|row| &row.key == to)
+                    .ok_or("Target unavailable")?;
+                if let Some(reason) = &row.disabled {
+                    return Err(reason.clone());
+                }
+                let summary = row.cells.join(" / ");
+                self.detail = None;
+                self.selected = Some(to.clone());
+                return Ok(Some(summary));
             }
             Action::Next => request.cursor = self.page.next.ok_or("Last page")?,
             Action::Previous => {
@@ -170,5 +209,72 @@ impl Table {
         }
 
         Ok(None)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Comparison {
+    pub field: String,
+    pub left: (String, DisplayValue),
+    pub right: (String, DisplayValue),
+    /// Supplied by the consumer, even when the display strings match.
+    pub assessment: String,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Status {
+    pub text: String,
+    pub scope: String,
+    pub revision: String,
+    pub emphasis: bool,
+}
+impl Status {
+    pub fn display(&self) -> String {
+        format!(
+            "{} · {} · {}",
+            visible(&self.scope),
+            visible(&self.revision),
+            visible(&self.text)
+        )
+    }
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Detail {
+    pub request: Request,
+    pub key: String,
+    pub comparisons: Vec<Comparison>,
+    pub statuses: Vec<Status>,
+    /// Keys on this page. The consumer authorizes each transition.
+    pub related: Vec<String>,
+}
+impl Table {
+    pub fn current_detail(&self) -> Option<&Detail> {
+        let d = self.detail.as_ref()?;
+        (d.request == self.request && d.key == self.openable()?.key).then_some(d)
+    }
+    fn check_detail(&self, key: &str) -> Result<&Detail, String> {
+        self.current_detail()
+            .filter(|d| d.key == key)
+            .ok_or_else(|| "Obsolete detail".into())
+    }
+    pub fn detail_lines(&self) -> Vec<String> {
+        let Some(d) = self.current_detail() else {
+            return Vec::new();
+        };
+        let Some(row) = self.openable() else {
+            return Vec::new();
+        };
+        let mut lines = vec![visible(&row.cells.join(" / "))];
+        lines.extend(d.statuses.iter().map(Status::display));
+        for c in &d.comparisons {
+            lines.push(format!(
+                "{} · {}",
+                visible(&c.field),
+                visible(&c.assessment)
+            ));
+            for (label, value) in [&c.left, &c.right] {
+                lines.push(format!("{}: {}", visible(label), value.display()));
+            }
+        }
+        lines
     }
 }

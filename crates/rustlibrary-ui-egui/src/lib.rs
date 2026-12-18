@@ -198,12 +198,361 @@ fn review(ui: &mut egui::Ui, preview: &rustlibrary_ui::model::Preview, out: &mut
     });
 }
 
+// One hit target per row, independent of the number of wrapped lines.
+fn result_line(
+    ui: &mut egui::Ui,
+    table: &rustlibrary_ui::results::Table,
+    row: Option<&rustlibrary_ui::results::Row>,
+    compact: bool,
+    stripe: bool,
+) -> egui::Response {
+    use egui::{Color32, TextStyle, vec2};
+    let width = ui.available_width();
+    let gap = ui.spacing().item_spacing.x;
+    let inset = 26.;
+    let inner = (width - inset - gap).max(1.);
+    let count = table.columns.len().max(1);
+    let span = if compact {
+        inner
+    } else {
+        (inner + gap) / count as f32 - gap
+    };
+    let selected = row.is_some_and(|r| table.selected.as_ref() == Some(&r.key));
+    let disabled = row.and_then(|r| r.disabled.as_deref());
+    let mut lines = Vec::new();
+    let mut height = 0_f32;
+    let mut add = |text: String, x: f32, y: f32, w: f32, style: TextStyle| {
+        let galley = ui.painter().layout(
+            text,
+            style.resolve(ui.style()),
+            Color32::PLACEHOLDER,
+            w.max(1.),
+        );
+        let bottom = y + galley.size().y;
+        lines.push((vec2(inset + x, y), galley));
+        bottom
+    };
+    for (i, title) in table.columns.iter().enumerate() {
+        let text = match row {
+            None => visible(title),
+            Some(r) if i == 0 => visible(&r.key),
+            Some(r) if compact => format!("{}: {}", visible(title), visible(&r.cells[i])),
+            Some(r) => visible(&r.cells[i]),
+        };
+        let (x, y) = if compact {
+            (0., height)
+        } else {
+            (i as f32 * (span + gap), 0.)
+        };
+        let font = if i == 0 && row.is_some() {
+            TextStyle::Button
+        } else {
+            TextStyle::Body
+        };
+        height = height.max(add(text, x, y, span, font));
+    }
+    if let Some(reason) = disabled {
+        height = add(
+            format!("Disabled · {}", visible(reason)),
+            0.,
+            height + 3.,
+            inner,
+            TextStyle::Small,
+        );
+    }
+    let h = (height + 12.).max(ui.spacing().interact_size.y);
+    let (auto, rect) = ui.allocate_space(vec2(width, h));
+    let id = row.map_or(auto, |r| {
+        ui.make_persistent_id((
+            "row",
+            table.id,
+            table.request.serial,
+            &table.request.context,
+            &r.key,
+        ))
+    });
+    let enabled = disabled.is_none() && !table.busy && table.error.is_none();
+    let response = ui.interact(
+        rect,
+        id,
+        if row.is_some() && enabled {
+            egui::Sense::click()
+        } else {
+            egui::Sense::hover()
+        },
+    );
+    if let Some(r) = row {
+        response.widget_info(|| {
+            egui::WidgetInfo::selected(
+                egui::WidgetType::SelectableLabel,
+                enabled,
+                selected,
+                visible(&r.key),
+            )
+        });
+    }
+    let description = lines
+        .iter()
+        .skip(usize::from(row.is_some()))
+        .map(|(_, galley)| galley.text())
+        .collect::<Vec<_>>()
+        .join(" · ");
+    ui.ctx().accesskit_node_builder(id, |node| {
+        if row.is_some() {
+            node.set_description(description);
+            node.set_selected(selected);
+            if !enabled {
+                node.set_disabled();
+            }
+        } else {
+            node.set_role(egui::accesskit::Role::Label);
+            node.set_value(description);
+        }
+    });
+    if ui.is_rect_visible(rect) {
+        let visuals = ui.style().interact_selectable(&response, selected);
+        if selected || response.hovered() || response.has_focus() {
+            ui.painter().rect(
+                rect,
+                visuals.corner_radius,
+                visuals.weak_bg_fill,
+                visuals.bg_stroke,
+                egui::StrokeKind::Inside,
+            );
+        } else if stripe {
+            ui.painter()
+                .rect_filled(rect, 2., ui.visuals().faint_bg_color);
+        }
+        let color = if disabled.is_some() {
+            ui.visuals().weak_text_color()
+        } else {
+            visuals.text_color()
+        };
+        if selected {
+            ui.painter().text(
+                rect.left_center() + vec2(12., 0.),
+                egui::Align2::CENTER_CENTER,
+                "✓",
+                TextStyle::Button.resolve(ui.style()),
+                color,
+            );
+        }
+        for (pos, galley) in lines {
+            let top = if compact || disabled.is_some() {
+                6.
+            } else {
+                (h - galley.size().y) / 2.
+            };
+            ui.painter()
+                .galley(rect.min + pos + vec2(0., top), galley, color);
+        }
+    }
+    response
+}
+
+#[derive(Clone, PartialEq)]
+struct RowClick {
+    request: rustlibrary_ui::results::Request,
+    key: String,
+    frame: u64,
+    time: f64,
+    activated: bool,
+}
+
+fn row_action(
+    ui: &egui::Ui,
+    r: &egui::Response,
+    table: &rustlibrary_ui::results::Table,
+    key: &str,
+    click_id: egui::Id,
+) -> rustlibrary_ui::results::Action {
+    use rustlibrary_ui::results::Action;
+    let selected = table.selected.as_deref() == Some(key);
+    let pointer = r.clicked_by(egui::PointerButton::Primary);
+    let activate = if pointer {
+        let frame = frame_id(ui.ctx());
+        let double = r.double_clicked();
+        let time = ui.input(|i| i.time);
+        let delay = ui.ctx().options(|o| o.input_options.max_double_click_delay);
+        ui.data_mut(|data| {
+            let previous = data
+                .get_temp::<RowClick>(click_id)
+                .filter(|c| c.request == table.request && c.key == key);
+            if let Some(click) = &previous {
+                if click.frame == frame {
+                    return click.activated;
+                }
+            }
+            let activated =
+                double && previous.is_some_and(|c| !c.activated && time - c.time < delay);
+            data.insert_temp(
+                click_id,
+                RowClick {
+                    request: table.request.clone(),
+                    key: key.into(),
+                    frame,
+                    time,
+                    activated,
+                },
+            );
+            activated
+        })
+    } else {
+        ui.input(|i| {
+            i.events.iter().any(|e| {
+                matches!(
+                    e,
+                    egui::Event::Key {
+                        key: egui::Key::Enter,
+                        pressed: true,
+                        repeat: false,
+                        ..
+                    }
+                )
+            })
+        })
+    };
+    if selected && activate {
+        Action::Activate(key.into())
+    } else {
+        Action::Select(key.into())
+    }
+}
+
+fn detail_pane(
+    ui: &mut egui::Ui,
+    t: &rustlibrary_ui::results::Table,
+    detail: &rustlibrary_ui::results::Detail,
+    first: bool,
+    out: &mut Vec<Intent>,
+    targets: &mut Vec<egui::Id>,
+) {
+    use rustlibrary_ui::results::Action;
+    let back = ui.button("Back");
+    targets.push(back.id);
+    if first {
+        back.request_focus();
+    }
+    if back.clicked() || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+        out.push(t.intent(Action::Back(detail.key.clone())));
+    }
+    inspection_scroll(ui)
+        .id_salt(("detail", t.id, t.request.serial, &detail.key))
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.heading(visible(&detail.key));
+            if let Some(row) = t.openable() {
+                ui.label(visible(&row.cells.join(" / ")));
+            }
+            for status in &detail.statuses {
+                let text = egui::RichText::new(status.display());
+                ui.label(if status.emphasis { text.strong() } else { text });
+            }
+            ui.separator();
+            for c in &detail.comparisons {
+                ui.strong(format!(
+                    "{} · {}",
+                    visible(&c.field),
+                    visible(&c.assessment)
+                ));
+                let pair = [&c.left, &c.right];
+                let value = |ui: &mut egui::Ui, index: usize| {
+                    let (label, text) = pair[index];
+                    ui.label(egui::RichText::new(visible(label)).weak());
+                    ui.label(text.display());
+                };
+                if ui.available_width() >= 400. {
+                    ui.columns(2, |cols| {
+                        value(&mut cols[0], 0);
+                        value(&mut cols[1], 1);
+                    });
+                } else {
+                    value(ui, 0);
+                    value(ui, 1);
+                }
+                ui.separator();
+            }
+            if !detail.related.is_empty() {
+                ui.strong("Related");
+                for key in &detail.related {
+                    let row = t.page.rows.iter().find(|r| &r.key == key);
+                    let reason = match row {
+                        Some(r) => r.disabled.as_deref(),
+                        None => Some("Unavailable"),
+                    };
+                    let label = format!(
+                        "{} · {}",
+                        visible(key),
+                        row.and_then(|r| r.cells.get(1))
+                            .map_or_else(String::new, |s| visible(s))
+                    );
+                    ui.push_id((&detail.key, key), |ui| {
+                        let link = ui.add_enabled(reason.is_none(), egui::Button::new(label));
+                        if let Some(reason) = reason {
+                            ui.label(visible(reason));
+                        } else {
+                            targets.push(link.id);
+                            if link.gained_focus() {
+                                link.scroll_to_me(None);
+                            }
+                            if link.clicked() {
+                                out.push(t.intent(Action::Follow {
+                                    from: detail.key.clone(),
+                                    to: key.clone(),
+                                }));
+                            }
+                        }
+                    });
+                }
+            }
+            for (key, delta) in [(egui::Key::PageDown, -1.), (egui::Key::PageUp, 1.)] {
+                if ui.memory(|m| m.has_focus(back.id))
+                    && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, key))
+                {
+                    ui.scroll_with_delta(egui::vec2(0., delta * ui.clip_rect().height() * 0.8));
+                }
+            }
+        });
+}
+
 fn results_table(
     ui: &mut egui::Ui,
     t: &rustlibrary_ui::results::Table,
     message: &str,
     out: &mut Vec<Intent>,
     targets: &mut Vec<egui::Id>,
+) {
+    let marker = ui.id().with(("opened", t.id));
+    let old = ui.data(|d| d.get_temp::<(u64, String, bool)>(marker));
+    if let Some(detail) = t.current_detail() {
+        let wide = ui.available_width() >= 960.;
+        let identity = (t.request.serial, detail.key.clone(), wide);
+        let first = old.as_ref() != Some(&identity);
+        ui.data_mut(|d| d.insert_temp(marker, identity));
+        if wide {
+            ui.columns(2, |cols| {
+                results_list(&mut cols[0], t, "", out, targets, false);
+                detail_pane(&mut cols[1], t, detail, first, out, targets);
+            });
+        } else {
+            detail_pane(ui, t, detail, first, out, targets);
+        }
+    } else {
+        ui.data_mut(|d| d.remove::<(u64, String, bool)>(marker));
+        let returning = old.is_some_and(|(serial, key, _)| {
+            serial == t.request.serial && t.selected.as_ref() == Some(&key)
+        });
+        results_list(ui, t, message, out, targets, returning);
+    }
+}
+
+fn results_list(
+    ui: &mut egui::Ui,
+    t: &rustlibrary_ui::results::Table,
+    message: &str,
+    out: &mut Vec<Intent>,
+    targets: &mut Vec<egui::Id>,
+    returning: bool,
 ) {
     use rustlibrary_ui::results::Action;
     ui.push_id(t.id, |ui| {
@@ -273,79 +622,43 @@ fn results_table(
                     .max_height(pane_height)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        let compact = ui.available_width() < 450.0;
-                        egui::Grid::new("rows").striped(true).show(ui, |ui| {
-                            if !compact {
-                                for title in &t.columns {
-                                    ui.strong(visible(title));
-                                }
-                                ui.end_row();
+                        let compact =
+                            ui.available_width() < (t.columns.len() as f32 * 120.).max(450.);
+                        let click_id = ui.id().with(("last-row-click", t.id));
+                        let mut row_clicked = false;
+                        ui.spacing_mut().item_spacing.y = 3.;
+                        if !compact {
+                            result_line(ui, t, None, false, false);
+                        }
+                        for (i, row) in t.page.rows.iter().enumerate() {
+                            let r = result_line(ui, t, Some(row), compact, i % 2 == 0);
+                            if row.disabled.is_some() || t.busy || t.error.is_some() {
+                                continue;
                             }
-                            for row in &t.page.rows {
-                                let selected = t.selected.as_ref() == Some(&row.key);
-                                ui.push_id((&t.request.context, &row.key), |ui| {
-                                    let r = ui.selectable_label(selected, visible(&row.key));
-                                    targets.push(r.id);
-                                    let same_row = previous.as_ref().filter(|(serial, key, _)| {
-                                        *serial == t.request.serial && key == &row.key
-                                    });
-                                    if same_row.is_some_and(|(_, _, old)| *old != compact) {
-                                        r.request_focus();
-                                    }
-                                    if r.has_focus() {
-                                        if same_row.is_none_or(|(_, _, old)| *old != compact) {
-                                            r.scroll_to_me(None);
-                                        }
-                                        current =
-                                            Some((t.request.serial, row.key.clone(), compact));
-                                    }
-                                    if r.clicked() {
-                                        r.request_focus();
-                                        let enter = r.has_focus()
-                                            && !r.clicked_by(egui::PointerButton::Primary)
-                                            && ui.input(|i| {
-                                                i.events.iter().any(|e| {
-                                                    matches!(
-                                                        e,
-                                                        egui::Event::Key {
-                                                            key: egui::Key::Enter,
-                                                            pressed: true,
-                                                            repeat: false,
-                                                            ..
-                                                        }
-                                                    )
-                                                })
-                                            });
-                                        let action = if selected && enter {
-                                            Action::Activate(row.key.clone())
-                                        } else {
-                                            Action::Select(row.key.clone())
-                                        };
-                                        out.push(t.intent(action));
-                                    }
-                                });
-                                if compact {
-                                    ui.end_row();
-                                }
-                                {
-                                    for (title, cell) in t.columns.iter().zip(&row.cells).skip(1) {
-                                        if compact {
-                                            ui.label(format!(
-                                                "{}: {}",
-                                                visible(title),
-                                                visible(cell)
-                                            ));
-                                            ui.end_row();
-                                        } else {
-                                            ui.label(visible(cell));
-                                        }
-                                    }
-                                }
-                                if !compact {
-                                    ui.end_row();
-                                }
+                            targets.push(r.id);
+                            let same_row = previous.as_ref().filter(|(serial, key, _)| {
+                                *serial == t.request.serial && key == &row.key
+                            });
+                            if (returning && t.selected.as_ref() == Some(&row.key))
+                                || same_row.is_some_and(|(_, _, old)| *old != compact)
+                            {
+                                r.request_focus();
                             }
-                        });
+                            if r.has_focus() {
+                                if same_row.is_none_or(|(_, _, old)| *old != compact) {
+                                    r.scroll_to_me(None);
+                                }
+                                current = Some((t.request.serial, row.key.clone(), compact));
+                            }
+                            if r.clicked() {
+                                r.request_focus();
+                                row_clicked = r.clicked_by(egui::PointerButton::Primary);
+                                out.push(t.intent(row_action(ui, &r, t, &row.key, click_id)));
+                            }
+                        }
+                        if !row_clicked && ui.input(|i| i.pointer.any_click()) {
+                            ui.data_mut(|d| d.remove::<RowClick>(click_id));
+                        }
                     });
             });
         ui.data_mut(|d| {
@@ -389,9 +702,26 @@ fn results_table(
                 ui.memory_mut(|m| m.request_focus(rows[rows.len() - 1]));
             }
         }
-        let selected = t.selected_index().map(|index| &t.page.rows[index].key);
-        let label =
-            selected.map_or_else(|| "Open".to_owned(), |key| format!("Open {}", visible(key)));
+        let selected = t.openable().map(|row| &row.key);
+        let label = selected.map_or_else(
+            || "Open".to_owned(),
+            |key| {
+                let text = format!("Open {}", visible(key));
+                let size = ui
+                    .painter()
+                    .layout_no_wrap(
+                        text.clone(),
+                        egui::TextStyle::Button.resolve(ui.style()),
+                        egui::Color32::WHITE,
+                    )
+                    .size();
+                if size.x + 2. * ui.spacing().button_padding.x > ui.available_width() * 0.6 {
+                    "Open".to_owned()
+                } else {
+                    text
+                }
+            },
+        );
         ui.horizontal_wrapped(|ui| {
             let response = ui.add_enabled(
                 selected.is_some() && !t.busy,
@@ -399,6 +729,7 @@ fn results_table(
             );
             if let Some(key) = selected {
                 targets.push(response.id);
+                let response = response.on_hover_text(visible(key));
                 if response.clicked() {
                     out.push(t.intent(Action::Activate(key.clone())));
                 }

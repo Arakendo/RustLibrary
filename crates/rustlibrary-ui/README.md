@@ -75,3 +75,44 @@ The [corpus](../../corpus/campaigns/unified-application-interface/README.md)
 provides two working consumers, native hosts, direct commands and tests.
 The reusable controls still contain English interaction hints. No production
 Kaseki integration or stable API is claimed.
+
+## Results row migration for RL-KASEKI-002
+
+Add `disabled: None` to existing `Row` literals and `detail: None` to `Table` literals. Supply
+`Some(reason)` for unavailable rows. The first column displays the stable key.
+Keep it in the first cell too so that the default activation summary agrees.
+
+```rust
+use rustlibrary_ui::results::Row;
+let row = Row {
+    key: "file-42".into(),
+    cells: vec!["file-42".into(), "Report".into()],
+    disabled: Some("Archive offline".into()),
+};
+```
+
+`Table::apply` rejects both selection and activation of disabled rows.
+`Table::openable` returns the currently selected row only while it is
+available. Continue to authorize every command in the consumer. Provide
+a new request identity when sorting or replacing a page. Resizing does
+not change the consumer's page limit.
+
+### Optional record detail
+
+Handle `Action::Back(key)` and `Action::Follow { from, to }` in exhaustive
+matches. For a list alone, leave `detail` unset. To open detail, authorize
+the intent, validate its request and call `Table::apply`. After a successful
+Activate or Follow, populate `table.detail` with a `Detail` for the current
+request and selected key. See the [corpus implementation](../../corpus/campaigns/unified-application-interface/src/browser.rs).
+
+- Supply status text, scope and revision. Emphasis is optional.
+- Supply both labeled display values and the comparison assessment. Include
+  keys in labels when records share a name. Apply disclosure rules before
+  passing data to the UI. Use `detail_lines()` for plain output.
+- List related keys from the current page. Follow checks the open source,
+  membership and target availability. Authorize each transition separately.
+
+Back closes detail and keeps the current selection, including a newly followed
+key. Starting a request or selecting another row clears detail. Read through
+`current_detail()` so a changed request or missing or disabled selection
+cannot display stale data.

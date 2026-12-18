@@ -509,7 +509,9 @@ records. Catalog has 37 assets with duplicate names and payloads. Only the
 requested slice of up to eight records is generated. The key identifies a row.
 On desktop, the rows scroll inside a separate pane. Open stays below the pane
 and remains disabled until a row on the current page is selected. Selecting a
-different key updates the button in place. Choose Open to inspect that record. Changing page, key order or filter
+different key updates the button in place. Click anywhere on a row to select.
+Double-click the same row or choose Open to inspect it. The check mark and
+row highlight indicate selection. Changing page, key order or filter
 keeps the selected key but disables activation if that key is absent. Switching
 sources or revisions clears selection.
 
@@ -523,7 +525,7 @@ In the terminal, move Down from Section to the results and Down again to select
 the first row. Up/Down moves the selection, Left/Right switches sources, Page
 Up/Down changes page, s reverses key order, f switches All/Odd and Enter opens
 the selected key. Tab returns to Section. Narrow displays show keys with selected
-record details. Very small terminals can truncate details and hints.
+record details. Home and End select the first and last enabled rows on the page. Very small terminals can truncate details and hints.
 
 ```powershell
 cargo run -p rustlibrary-corpus-ui --no-default-features --bin ui-automation -- --inspector route overview source Catalog row C-002 open C-002
@@ -532,7 +534,19 @@ cargo run -p rustlibrary-corpus-ui --no-default-features --bin ui-automation -- 
 The expected output is `C-002 / Asset 1 / Block 1`. Other command pairs include
 `page next`, `page previous`, `sort reverse` and `filter Odd`. These exercise
 the same handler as the interactive adapters. The fixture supports key ordering
-and two predefined filters. Opening a record only displays its fields.
+and two predefined filters. Open a record to see scoped status messages,
+paired values and related keys. Both records can share a title. Check the
+keys in the comparison labels to tell them apart.
+
+On desktop, widen the window for adjacent results and detail. In the terminal,
+scroll with Page Down and use Right then Enter to follow a link. Escape
+returns to the list at the current key in both adapters. Try these commands
+to compare the same records without a renderer.
+
+```powershell
+cargo run -p rustlibrary-corpus-ui --no-default-features --bin ui-automation -- --assets route library row A-002 open A-002 show detail
+cargo run -p rustlibrary-corpus-ui --no-default-features --bin ui-automation -- --assets route library row A-002 open A-002 follow A-001 back A-001
+```
 
 ### Review a mock publication
 

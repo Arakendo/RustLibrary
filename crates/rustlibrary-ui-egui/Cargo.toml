@@ -7,7 +7,7 @@ publish = false
 description = "egui rendering for RustLibrary views"
 
 [dependencies]
-egui = "=0.31.1"
+egui = { version = "=0.31.1", features = ["accesskit"] }
 rustlibrary-ui = { path = "../rustlibrary-ui", features = ["theme"] }
 
 [lints.rust]

@@ -28,6 +28,7 @@ impl Default for Assets {
             message: String::new(),
             closed: false,
             table: Table {
+                detail: None,
                 id: "inventory",
                 columns: vec!["Code".into(), "Title".into(), "Format".into()],
                 sources: vec!["Archive".into()],
@@ -76,6 +77,7 @@ impl Assets {
                 let n = if png { i / 2 * 4 + i % 2 + 1 } else { i + 1 };
                 let key = format!("A-{n:03}");
                 Row {
+                    disabled: None,
                     key: key.clone(),
                     cells: vec![
                         key,
@@ -234,9 +236,10 @@ impl Browser for Assets {
                 Ok(self.fingerprint())
             }
             Intent::Results(mut req, action) if self.section == "library" => {
-                let open = matches!(action, Action::Activate(_));
+                let open = matches!(action, Action::Activate(_) | Action::Follow { .. });
                 if let Some(message) = self.table.apply(&mut req, action)? {
                     if open {
+                        crate::browser::describe(&mut self.table, "Asset", "Selected", "Paired");
                         self.asset = self.table.selected.clone().ok_or("No selection")?;
                     }
                     return Ok(message);

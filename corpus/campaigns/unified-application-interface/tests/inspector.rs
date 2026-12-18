@@ -102,6 +102,7 @@ fn terminal_return_resize_and_inspection() {
     let screen = draw(&mut adapter, &app, 80, 24);
     assert!(screen.contains("Sample 6 / revision 1"), "{screen}");
     for k in [Down, Down, Enter, Down, Char('c')] {
+        draw(&mut adapter, &app, 80, 24);
         if let Some(intent) = adapter.key(KeyEvent::new(k, KeyModifiers::NONE), &app.view()) {
             app.intent(intent)
         }

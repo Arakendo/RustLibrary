@@ -177,7 +177,7 @@ fn same_renderers_swap_consumers() {
                 Some(c.key)
             );
         }
-        let mut keys = vec![Tab];
+        let mut keys = vec![Esc, Tab];
         keys.extend(vec![Right; action - index]);
         keys.extend([BackTab, Enter]);
         drive(&mut tui, &keys);

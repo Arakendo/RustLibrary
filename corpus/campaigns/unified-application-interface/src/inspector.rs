@@ -26,6 +26,7 @@ impl Default for Inspector {
             available: true,
             history: vec![],
             table: Table {
+                detail: None,
                 id: "results",
                 columns: vec!["Key".into(), "Name".into(), "Payload".into()],
                 sources: vec!["Transactions".into(), "Catalog".into()],
@@ -364,6 +365,7 @@ impl Inspector {
                     format!("Transaction {n}")
                 };
                 Row {
+                    disabled: None,
                     key: key.clone(),
                     cells: vec![key, label, format!("Block {}", n.div_ceil(2))],
                 }
@@ -382,7 +384,11 @@ impl Inspector {
         if self.route != "overview" || self.table.busy || self.table.request != request {
             return Err("Obsolete results".into());
         }
+        let opening = matches!(action, Action::Activate(_) | Action::Follow { .. });
         if let Some(message) = self.table.apply(&mut request, action)? {
+            if opening {
+                crate::browser::describe(&mut self.table, "Record", "Selected", "Paired");
+            }
             return Ok(message);
         }
         self.fetch(request);

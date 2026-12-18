@@ -24,3 +24,19 @@ fn update(ctx: &egui::Context, batch: &mut IntentBatch,
 
 Use `render_themed` to supply a validated theme. Call `window_close` to
 intercept close requests if the application needs to confirm them.
+
+## Result rows
+
+Click anywhere on a row to select it. Double-click the same enabled row to
+open it, or press Enter on the selected row. Keep using `IntentBatch` so
+repeated layout passes deliver one action. Keys and requests must stay stable
+across both clicks. Narrow panes stack the labeled cells. Long text wraps.
+A check mark identifies the selected row independently of its background.
+
+### Record detail
+
+At 960 available points or more the list and detail share the width equally.
+Narrower windows show detail alone. Comparison values stack when the detail
+content has less than 400 points. Back stays above the scrolling content.
+Use Page Down with Back focused to read more. Back or Escape returns focus
+to the current row, including a row reached through a related key.
