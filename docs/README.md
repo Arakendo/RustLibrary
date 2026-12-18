@@ -38,6 +38,8 @@ needs them.
   The [maintainer review](CRs/Kaseki/RL-KASEKI-001-response.md) records qualification and the [experimental crate boundary](adr/ADR-0003-experimental-ui-crates.md).
 - [RL-KASEKI-002](CRs/Kaseki/RL-KASEKI-002-responsive-results-and-focus.md) proposes visible keyboard focus and responsive results.
   The [maintainer triage](CRs/Kaseki/RL-KASEKI-002-response.md) records the focus fix, responsive results checks and row migration.
+- [RL-KASEKI-003](CRs/Kaseki/RL-KASEKI-003-desktop-detail-pane.md) requests a readable desktop detail pane with a fixed footer.
+  The [renderer results](CRs/Kaseki/RL-KASEKI-003-response.md) cover spacing, scrolling and navigation.
 - [Change Management](changes/) contains supported migrations and deprecation
   policy. This category is optional.
 - [Releases](releases/) coordinates delivery readiness, evidence, compatibility,

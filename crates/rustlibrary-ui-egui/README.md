@@ -37,6 +37,13 @@ A check mark identifies the selected row independently of its background.
 
 At 960 available points or more the list and detail share the width equally.
 Narrower windows show detail alone. Comparison values stack when the detail
-content has less than 400 points. Back stays above the scrolling content.
-Use Page Down with Back focused to read more. Back or Escape returns focus
-to the current row, including a row reached through a related key.
+content has less than 400 points. The framed pane keeps a compact Back button
+at the lower left. Only the body scrolls. Back receives focus on opening.
+Use Page Up and Page Down to read the record, then Tab to reach related
+links. Back or Escape returns focus to the current row, including a row
+reached through a related key.
+
+Text is left aligned and non-selectable. A status value with at least 32
+characters and no whitespace appears on its own line under its scope and
+revision. Such values use a monospaced face in both statuses and comparisons.
+Wrapping leaves the underlying text intact.

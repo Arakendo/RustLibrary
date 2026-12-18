@@ -419,6 +419,119 @@ fn row_action(
     }
 }
 
+fn long_token(text: &str) -> bool {
+    text.chars().count() >= 32 && !text.contains(char::is_whitespace)
+}
+
+fn detail_value(ui: &mut egui::Ui, value: String, emphasis: bool) {
+    if !long_token(&value) {
+        ui.label(value);
+        return;
+    }
+    // Balance long ASCII identifiers across lines without inserting breaks
+    // into the underlying text. Let egui shape non-ASCII clusters itself.
+    let width = ui.available_width();
+    let mut wrap = width;
+    if value.is_ascii() {
+        let font = egui::TextStyle::Monospace.resolve(ui.style());
+        let advance = ui.fonts(|f| f.glyph_width(&font, '0'));
+        let capacity = ((width / advance).floor() as usize).max(1);
+        let lines = value.len().div_ceil(capacity);
+        wrap = width.min((value.len().div_ceil(lines) as f32 + 0.5) * advance);
+    }
+    ui.scope(|ui| {
+        ui.set_max_width(wrap);
+        let text = egui::RichText::new(value).monospace();
+        ui.label(if emphasis { text.strong() } else { text });
+    });
+}
+
+fn detail_body(
+    ui: &mut egui::Ui,
+    t: &rustlibrary_ui::results::Table,
+    detail: &rustlibrary_ui::results::Detail,
+    out: &mut Vec<Intent>,
+    targets: &mut Vec<egui::Id>,
+) {
+    use rustlibrary_ui::results::Action;
+    ui.heading(visible(&detail.key));
+    if let Some(row) = t.openable() {
+        ui.label(visible(&row.cells.join(" / ")));
+    }
+    for status in &detail.statuses {
+        let separate = long_token(&status.text);
+        let label = if separate {
+            format!("{} · {}", visible(&status.scope), visible(&status.revision))
+        } else {
+            status.display()
+        };
+        let text = egui::RichText::new(label);
+        ui.label(if status.emphasis { text.strong() } else { text });
+        if separate {
+            detail_value(ui, visible(&status.text), status.emphasis);
+        }
+    }
+    ui.separator();
+    for c in &detail.comparisons {
+        ui.strong(format!(
+            "{} · {}",
+            visible(&c.field),
+            visible(&c.assessment)
+        ));
+        let pair = [&c.left, &c.right];
+        let value = |ui: &mut egui::Ui, index: usize| {
+            let (label, text) = pair[index];
+            ui.with_layout(egui::Layout::top_down(egui::Align::LEFT), |ui| {
+                ui.label(egui::RichText::new(visible(label)).weak());
+                detail_value(ui, text.display(), false);
+            });
+        };
+        if ui.available_width() >= 400. {
+            ui.columns(2, |cols| {
+                value(&mut cols[0], 0);
+                value(&mut cols[1], 1);
+            });
+        } else {
+            value(ui, 0);
+            value(ui, 1);
+        }
+        ui.separator();
+    }
+    if !detail.related.is_empty() {
+        ui.strong("Related");
+        for key in &detail.related {
+            let row = t.page.rows.iter().find(|r| &r.key == key);
+            let reason = match row {
+                Some(r) => r.disabled.as_deref(),
+                None => Some("Unavailable"),
+            };
+            let label = format!(
+                "{} · {}",
+                visible(key),
+                row.and_then(|r| r.cells.get(1))
+                    .map_or_else(String::new, |s| visible(s))
+            );
+            ui.push_id((&detail.key, key), |ui| {
+                let link = ui.add_enabled(reason.is_none(), egui::Button::new(label));
+                if let Some(reason) = reason {
+                    ui.label(visible(reason));
+                } else {
+                    targets.push(link.id);
+                    if link.gained_focus() {
+                        link.scroll_to_me(None);
+                    }
+                    if link.clicked() {
+                        out.push(t.intent(Action::Follow {
+                            from: detail.key.clone(),
+                            to: key.clone(),
+                        }));
+                    }
+                }
+            });
+        }
+    }
+}
+
 fn detail_pane(
     ui: &mut egui::Ui,
     t: &rustlibrary_ui::results::Table,
@@ -428,91 +541,68 @@ fn detail_pane(
     targets: &mut Vec<egui::Id>,
 ) {
     use rustlibrary_ui::results::Action;
-    let back = ui.button("Back");
-    targets.push(back.id);
-    if first {
-        back.request_focus();
-    }
-    if back.clicked() || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
-        out.push(t.intent(Action::Back(detail.key.clone())));
-    }
-    inspection_scroll(ui)
-        .id_salt(("detail", t.id, t.request.serial, &detail.key))
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            ui.heading(visible(&detail.key));
-            if let Some(row) = t.openable() {
-                ui.label(visible(&row.cells.join(" / ")));
-            }
-            for status in &detail.statuses {
-                let text = egui::RichText::new(status.display());
-                ui.label(if status.emphasis { text.strong() } else { text });
-            }
-            ui.separator();
-            for c in &detail.comparisons {
-                ui.strong(format!(
-                    "{} · {}",
-                    visible(&c.field),
-                    visible(&c.assessment)
-                ));
-                let pair = [&c.left, &c.right];
-                let value = |ui: &mut egui::Ui, index: usize| {
-                    let (label, text) = pair[index];
-                    ui.label(egui::RichText::new(visible(label)).weak());
-                    ui.label(text.display());
-                };
-                if ui.available_width() >= 400. {
-                    ui.columns(2, |cols| {
-                        value(&mut cols[0], 0);
-                        value(&mut cols[1], 1);
-                    });
-                } else {
-                    value(ui, 0);
-                    value(ui, 1);
+    // Columns justify their children by default, including wrapped glyphs.
+    ui.with_layout(egui::Layout::top_down(egui::Align::LEFT), |ui| {
+        ui.style_mut().interaction.selectable_labels = false;
+        let height = ui
+            .available_height()
+            .min(ui.clip_rect().bottom() - ui.cursor().top());
+        ui.set_height(height.max(0.));
+        egui::Frame::group(ui.style())
+            .inner_margin(12)
+            .show(ui, |ui| {
+                let area = ui.available_rect_before_wrap();
+                ui.set_min_size(area.size());
+                let gap = ui.spacing().item_spacing.y;
+                let button_height = ui.spacing().interact_size.y.max(
+                    ui.text_style_height(&egui::TextStyle::Button)
+                        + 2. * ui.spacing().button_padding.y,
+                );
+                // Register Back before the links so Tab enters the record.
+                let mut footer = area;
+                footer.min.y = (area.bottom() - button_height).max(area.top());
+                let mut bar = ui.new_child(
+                    egui::UiBuilder::new()
+                        .id_salt("detail-footer")
+                        .max_rect(footer),
+                );
+                let start = targets.len();
+                let back = bar.button("Back");
+                targets.push(back.id);
+                if first {
+                    back.request_focus();
                 }
-                ui.separator();
-            }
-            if !detail.related.is_empty() {
-                ui.strong("Related");
-                for key in &detail.related {
-                    let row = t.page.rows.iter().find(|r| &r.key == key);
-                    let reason = match row {
-                        Some(r) => r.disabled.as_deref(),
-                        None => Some("Unavailable"),
-                    };
-                    let label = format!(
-                        "{} · {}",
-                        visible(key),
-                        row.and_then(|r| r.cells.get(1))
-                            .map_or_else(String::new, |s| visible(s))
-                    );
-                    ui.push_id((&detail.key, key), |ui| {
-                        let link = ui.add_enabled(reason.is_none(), egui::Button::new(label));
-                        if let Some(reason) = reason {
-                            ui.label(visible(reason));
-                        } else {
-                            targets.push(link.id);
-                            if link.gained_focus() {
-                                link.scroll_to_me(None);
-                            }
-                            if link.clicked() {
-                                out.push(t.intent(Action::Follow {
-                                    from: detail.key.clone(),
-                                    to: key.clone(),
-                                }));
+                if back.clicked()
+                    || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+                {
+                    out.push(t.intent(Action::Back(detail.key.clone())));
+                }
+                ui.painter().hline(
+                    area.x_range(),
+                    footer.top() - gap,
+                    ui.visuals().widgets.noninteractive.bg_stroke,
+                );
+                let body_height = (footer.top() - area.top() - 2. * gap).max(0.);
+                inspection_scroll(ui)
+                    .id_salt(("detail", t.id, t.request.serial, &detail.key))
+                    .max_height(body_height)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        detail_body(ui, t, detail, out, targets);
+                        for (key, delta) in [(egui::Key::PageDown, -1.), (egui::Key::PageUp, 1.)] {
+                            if ui.memory(|m| {
+                                m.focused().is_some_and(|id| targets[start..].contains(&id))
+                            }) && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, key))
+                            {
+                                ui.scroll_with_delta(egui::vec2(
+                                    0.,
+                                    delta * ui.clip_rect().height() * 0.8,
+                                ));
                             }
                         }
                     });
-                }
-            }
-            for (key, delta) in [(egui::Key::PageDown, -1.), (egui::Key::PageUp, 1.)] {
-                if ui.memory(|m| m.has_focus(back.id))
-                    && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, key))
-                {
-                    ui.scroll_with_delta(egui::vec2(0., delta * ui.clip_rect().height() * 0.8));
-                }
-            }
-        });
+            });
+    });
 }
 
 fn results_table(

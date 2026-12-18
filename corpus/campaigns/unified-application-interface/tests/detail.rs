@@ -290,3 +290,179 @@ fn rapid_section_click_then_row_double_click_opens_only_on_second_row_click() {
         }
     }
 }
+
+#[cfg(feature = "desktop-tests")]
+#[test]
+fn desktop_pane_keeps_glyphs_and_footer_in_bounds() {
+    use eframe::egui::{self, Key, Shape};
+    use egui_kittest::{Harness, kittest::Queryable};
+    use rustlibrary_corpus_ui::{
+        desktop,
+        model::{DisplayValue, IntentBatch},
+        results::Status,
+    };
+
+    let digest = "0123456789abcdef".repeat(4);
+    let left = "ab".repeat(32);
+    let right = "cd".repeat(32);
+    for (fixture, route, key, other) in cases() {
+        let mut app = list(fixture, route);
+        app.execute("row", key).unwrap();
+        let before = table(&*app);
+        let mut gui = Harness::builder()
+            .with_size(egui::vec2(1180., 760.))
+            .build_state(
+                |ctx, s: &mut (Box<dyn Browser>, IntentBatch, bool, Vec<Action>)| {
+                    for intent in s.1.begin(desktop::frame_id(ctx)) {
+                        if let rustlibrary_corpus_ui::model::Intent::Results(_, action) = &intent {
+                            s.3.push(action.clone());
+                        }
+                        s.0.intent(intent);
+                    }
+                    let mut view = s.0.view();
+                    if let Some(d) = view
+                        .inspection
+                        .as_mut()
+                        .unwrap()
+                        .results
+                        .as_mut()
+                        .unwrap()
+                        .detail
+                        .as_mut()
+                    {
+                        d.statuses = vec![Status {
+                            scope: "Record identifier".into(),
+                            revision: "r7".into(),
+                            text: digest.clone(),
+                            emphasis: false,
+                        }];
+                        d.comparisons.truncate(1);
+                        d.comparisons[0].left.1 = DisplayValue::Text(left.clone());
+                        d.comparisons[0].right.1 = DisplayValue::Text(right.clone());
+                        if s.2 {
+                            d.statuses.resize(12, d.statuses[0].clone());
+                        }
+                    }
+                    for i in desktop::render(ctx, &view) {
+                        s.1.push(i);
+                    }
+                    ctx.request_repaint();
+                },
+                (app, IntentBatch::default(), false, vec![]),
+            );
+        gui.run_steps(4);
+        gui.get_by_label(&format!("Open {key}")).click();
+        gui.run_steps(6);
+        for (w, h) in [(1180., 760.), (520., 420.), (1180., 760.)] {
+            gui.set_size(egui::vec2(w, h));
+            gui.run_steps(8);
+            let button = gui.get_by_label("Back");
+            assert!(button.is_focused());
+            let footer = button.raw_bounds().unwrap();
+            assert!(footer.x1 - footer.x0 < 120.);
+            assert!(
+                (h as f64 - footer.y1).abs() < 55. && footer.y1 < h as f64,
+                "{footer:?}"
+            );
+            let paint = |text: &str| {
+                gui.output()
+                    .shapes
+                    .iter()
+                    .find_map(|shape| match &shape.shape {
+                        Shape::Text(t) if t.galley.text() == text => Some((t, shape.clip_rect)),
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| panic!("missing {text} at {w}"))
+            };
+            let (label, clip) = paint("Record identifier · r7");
+            assert!((label.pos.x - footer.x0 as f32).abs() < 2.);
+            assert!(clip.bottom() < footer.y0 as f32);
+            let glyphs = &label.galley.rows[0].glyphs;
+            assert!(glyphs.windows(2).all(|g| g[1].pos.x - g[0].pos.x < 16.));
+            let (value, _) = paint(&digest);
+            assert!((value.pos.x - label.pos.x).abs() < 1.);
+            assert!(value.pos.y > label.pos.y);
+            assert!(
+                clip.contains_rect(value.visual_bounding_rect()),
+                "{clip:?} {:?}",
+                value.visual_bounding_rect()
+            );
+            let rows = &value.galley.rows;
+            assert_eq!(
+                rows.iter()
+                    .flat_map(|r| r.glyphs.iter().map(|g| g.chr))
+                    .collect::<String>(),
+                digest
+            );
+            assert!(rows.last().unwrap().glyphs.len() > 2);
+            if w > 1000. {
+                let a = paint(&left).0.visual_bounding_rect();
+                let b = paint(&right).0.visual_bounding_rect();
+                assert!(a.right() < b.left() && b.right() <= clip.right());
+                assert!(
+                    gui.get_by_label("Identity · Changed")
+                        .raw_bounds()
+                        .unwrap()
+                        .y0
+                        < footer.y0
+                );
+            }
+            gui.state_mut().2 = true;
+            gui.run_steps(6);
+            for _ in 0..10 {
+                gui.press_key(Key::PageDown);
+                gui.run_steps(18);
+                assert_eq!(gui.get_by_label("Back").raw_bounds().unwrap(), footer);
+            }
+            let related = gui.get_by_label("Related").raw_bounds().unwrap();
+            assert!(
+                related.y0 > clip.top() as f64 && related.y1 < footer.y0,
+                "{related:?} {footer:?}"
+            );
+            for _ in 0..10 {
+                gui.press_key(Key::PageUp);
+                gui.run_steps(18);
+            }
+            let first = gui
+                .get_all_by_label(&digest)
+                .next()
+                .unwrap()
+                .raw_bounds()
+                .unwrap();
+            assert!(first.y0 >= clip.top() as f64 && first.y1 <= clip.bottom() as f64);
+            assert_eq!(gui.get_by_label("Back").raw_bounds().unwrap(), footer);
+            gui.state_mut().2 = false;
+            gui.run_steps(12);
+        }
+        gui.get_by_label("Back").click();
+        gui.run_steps(6);
+        assert_eq!(table(&*gui.state().0), before);
+        assert!(gui.get_by_label(key).is_focused());
+        gui.get_by_label(&format!("Open {key}")).click();
+        gui.run_steps(6);
+        gui.state_mut().2 = true;
+        gui.run_steps(6);
+        gui.press_key(Key::Tab);
+        gui.run_steps(24);
+        let link = format!("{} · {}", other, before.page.rows[0].cells[1]);
+        let target = gui.get_by_label(&link);
+        assert!(target.is_focused());
+        assert!(
+            target.raw_bounds().unwrap().y1 < gui.get_by_label("Back").raw_bounds().unwrap().y0
+        );
+        gui.press_key(Key::Enter);
+        gui.run_steps(6);
+        assert_eq!(table(&*gui.state().0).current_detail().unwrap().key, other);
+        gui.press_key(Key::Escape);
+        gui.run_steps(6);
+        assert!(gui.get_by_label(other).is_focused());
+        assert_eq!(
+            gui.state()
+                .3
+                .iter()
+                .filter(|a| matches!(a, Action::Back(_)))
+                .count(),
+            2
+        );
+    }
+}
